@@ -56,6 +56,8 @@ The backend also exposes MongoDB category data at `GET /api/catalog/categories`.
 
 For Vercel, set `MONGODB_URI`, `MONGODB_DATABASE` and `MONGODB_COLLECTION` in the deployment environment and use a hosted MongoDB server reachable from Vercel; a local `127.0.0.1` address will not work. The public catalog does not require SQLite. Account and dashboard routes still require durable SQLite-compatible storage, which Vercel's read-only, ephemeral filesystem does not provide; they return an error if the database cannot open. Do not use `/tmp` for persistent accounts.
 
+The root `vercel.json` directs API requests to the backend and rewrites frontend application routes to the Vite SPA entry point. When adding a frontend route in `App.jsx`, include it in the SPA rewrite so direct navigation and refresh work on Vercel.
+
 After admin login, the admin dashboard displays account, business, service and product totals, and searchable read-only previews of up to 100 recent records in each section. Account previews include all roles. Search applies only to the loaded preview, not the entire database. Signed-in admins can create additional admin accounts from Users Management; the first admin must be created with the terminal command above. Enquiries, reviews, categories, analytics, CMS, promotions, notifications, payments, settings, support and audit logs are not connected; admin editing, approvals and deletion are not available.
 
 Password reset, email verification, and social login are not implemented. This local setup is not production-ready: deployment requires HTTPS, a shared session/rate-limit store, deployment-specific proxy configuration, and a production security review. In production the session cookie is marked `Secure`.

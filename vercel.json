@@ -19,6 +19,13 @@
       }
     },
     {
+      "source": "/:page(search|services|products|business|service|product|about|contact|faqs|privacy|terms|refund|login|register|register-user|register-business|forgot-password|user-dashboard|business-dashboard|admin-dashboard)/:rest*",
+      "destination": {
+        "service": "frontend",
+        "path": "/index.html"
+      }
+    },
+    {
       "source": "/(.*)",
       "destination": {
         "service": "frontend"
