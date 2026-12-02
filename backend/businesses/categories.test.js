@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { createApp } from '../auth/app.js'
+import { createServerApp } from '../app.js'
 import { openDatabase } from '../models/database.js'
 
 test('public categories expose only selected fields and support pagination and types', async (t) => {
@@ -53,4 +54,42 @@ test('category API returns an explicit error when MongoDB is unavailable', async
   const response = await fetch(`http://127.0.0.1:${server.address().port}/api/catalog/categories`)
   assert.equal(response.status, 503)
   assert.deepEqual(await response.json(), { error: 'Category data is temporarily unavailable.' })
+})
+
+test('catalog works without SQLite and account routes report initialization failures', async (t) => {
+  let attempts = 0
+  const db = openDatabase(':memory:')
+  const collection = {
+    find() {
+      const cursor = {
+        sort() { return cursor },
+        skip() { return cursor },
+        limit() { return cursor },
+        async toArray() { return [{ _id: 1, Category: 'Business', Subcategory: 'Shop' }] },
+      }
+      return cursor
+    },
+  }
+  const app = createServerApp({
+    getDatabase() {
+      attempts += 1
+      if (attempts === 1) throw new Error('Database unavailable')
+      return db
+    },
+    getCategoryCollection: async () => collection,
+  })
+  const server = app.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => { server.close(); db.close() })
+  const base = `http://127.0.0.1:${server.address().port}`
+
+  const catalog = await fetch(`${base}/api/catalog/categories`)
+  assert.equal(catalog.status, 200)
+  assert.equal((await catalog.json()).categories[0].subcategory, 'Shop')
+  assert.equal(attempts, 0)
+  const unavailable = await fetch(`${base}/api/auth/me`)
+  assert.equal(unavailable.status, 503)
+  assert.deepEqual(await unavailable.json(), { error: 'Account services are temporarily unavailable.' })
+  assert.equal((await fetch(`${base}/api/auth/me`)).status, 401)
+  assert.equal(attempts, 2)
 })
